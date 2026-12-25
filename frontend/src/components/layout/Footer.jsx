@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, Clock, ArrowUp, ShieldAlert } from 'lucide-react';
 import InstagramIcon from '../ui/InstagramIcon';
 import siteConfig from '../../config/site';
+import logoStackedWhite from '../../assets/logos/logo-stacked-white.png';
 
 const FacebookIcon = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" className={className} aria-hidden="true">
@@ -76,19 +77,15 @@ export const Footer = () => {
 
           {/* Brand column */}
           <div>
-            {/* Original logo — unchanged */}
-            <Link to="/" className="flex items-center gap-2 mb-5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#2563EB] to-[#F59E0B] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-                G
-              </div>
-              <div className="flex flex-col">
-                <span className="font-display font-black text-xl tracking-tight text-white">
-                  GLOBAL<span className="text-[#F59E0B]">FLY</span>
-                </span>
-                <span className="text-[9px] uppercase tracking-widest font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  Consultancy Pvt Ltd
-                </span>
-              </div>
+            {/* ── Finalized GLOBALFLY stacked logo (monochrome white for dark footer) ── */}
+            <Link to="/" className="inline-block mb-5 group" aria-label="GlobalFly Consultancy Pvt Ltd - Home">
+              <img
+                src={logoStackedWhite}
+                alt="GlobalFly Consultancy Pvt Ltd"
+                width="1154"
+                height="785"
+                className="h-20 sm:h-24 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
+              />
             </Link>
 
             <p className="text-sm leading-relaxed mb-6" style={{ color: 'rgba(255,255,255,0.48)' }}>

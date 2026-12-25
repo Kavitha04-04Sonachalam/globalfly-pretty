@@ -24,12 +24,12 @@ from datetime import datetime
 logger = logging.getLogger("globalfly.email")
 
 # ── SMTP config from environment ───────────────────────────────────────────────
-SMTP_HOST    = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT    = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER    = os.getenv("SMTP_USER", "")
-SMTP_PASSWORD= os.getenv("SMTP_PASSWORD", "")
-COMPANY_EMAIL= os.getenv("COMPANY_EMAIL", "")
-SEND_CONFIRM = os.getenv("SEND_APPLICANT_CONFIRMATION", "true").lower() == "true"
+SMTP_HOST     = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+SMTP_PORT     = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER     = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
+COMPANY_EMAIL = os.getenv("COMPANY_EMAIL", "").strip()
+SEND_CONFIRM  = os.getenv("SEND_APPLICANT_CONFIRMATION", "true").lower() == "true"
 
 
 def _is_configured() -> bool:
@@ -296,7 +296,7 @@ if __name__ == "__main__":
     import sys
     from pathlib import Path
     from dotenv import load_dotenv
-    load_dotenv(Path(__file__).resolve().parents[3] / ".env")
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
     # Re-read after dotenv load
     import importlib, app.services.email_service as _self
@@ -304,7 +304,7 @@ if __name__ == "__main__":
 
     logging.basicConfig(level=logging.DEBUG)
 
-    test_to = sys.argv[1] if len(sys.argv) > 1 else COMPANY_EMAIL
+    test_to = sys.argv[1] if len(sys.argv) > 1 else _self.COMPANY_EMAIL
     print(f"Sending test email to: {test_to}")
 
     ok = _self._send(

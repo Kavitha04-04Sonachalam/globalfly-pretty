@@ -4,6 +4,7 @@ import { Menu, X, ArrowRight, ChevronDown, Globe2 } from 'lucide-react';
 
 import InstagramIcon from '../ui/InstagramIcon';
 import siteConfig from '../../config/site';
+import logoHorizontalWhite from '../../assets/logos/logo-horizontal-white.png';
 
 const GERMANY_PATHWAYS = [
   { label: 'Work in Germany',   path: '/work-in-germany',  desc: 'Employment pathways & work permits' },
@@ -87,19 +88,15 @@ export const Header = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
 
-            {/* ── Logo (original unchanged) ── */}
-            <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#2563EB] to-[#F59E0B] flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-                G
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-white font-display">
-                  GLOBAL<span className="text-[#F59E0B]">FLY</span>
-                </span>
-                <span className="text-[10px] uppercase font-semibold text-[#94A3B8] tracking-widest -mt-1">
-                  Consultancy Pvt Ltd
-                </span>
-              </div>
+            {/* ── Finalized GLOBALFLY horizontal logo (monochrome white for dark header) ── */}
+            <Link to="/" className="flex items-center group flex-shrink-0" aria-label="GlobalFly Consultancy Pvt Ltd - Home">
+              <img
+                src={logoHorizontalWhite}
+                alt="GlobalFly Consultancy Pvt Ltd"
+                width="1657"
+                height="358"
+                className="h-8 sm:h-9 lg:h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
+              />
             </Link>
 
             {/* ── Desktop nav ── */}
