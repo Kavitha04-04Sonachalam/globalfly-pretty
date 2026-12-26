@@ -528,40 +528,47 @@ async def create_employer_enquiry():
 async def test_email_endpoint():
     """
     Send a test email to the configured COMPANY_EMAIL.
-    Use this to verify SMTP credentials without submitting a real form.
+    Supports Brevo HTTP API (recommended on Render Free) or SMTP STARTTLS.
     Visit:  http://localhost:8000/api/test-email
     """
-    import os
-    smtp_user     = os.getenv("SMTP_USER", "")
-    smtp_password = os.getenv("SMTP_PASSWORD", "")
-    company_email = os.getenv("COMPANY_EMAIL", "")
+    provider      = email_service.get_provider()
+    company_email = email_service.COMPANY_EMAIL
 
-    if not smtp_password:
+    if not provider:
         return {
             "status": "not_configured",
-            "message": "SMTP_PASSWORD is empty in .env — add your Gmail App Password to activate email.",
-            "smtp_user": smtp_user or "(not set)",
+            "message": (
+                "Email not configured — set BREVO_API_KEY and COMPANY_EMAIL "
+                "(or SMTP_USER, SMTP_PASSWORD, and COMPANY_EMAIL) in environment variables."
+            ),
+            "provider": None,
             "company_email": company_email or "(not set)",
         }
 
     ok = email_service._send(
         to=company_email,
-        subject="[GLOBALFLY] ✅ Test Email — SMTP Verified",
+        subject="[GLOBALFLY] ✅ Test Email — Delivery Verified",
         html=email_service._base_html(
-            "SMTP Test", "#2563EB",
-            "<h2 style='color:#0F172A;margin-top:0'>SMTP is working correctly!</h2>"
-            "<p style='color:#475569'>If you received this email, GLOBALFLY email notifications are fully configured and active.</p>"
-            "<p style='color:#94A3B8;font-size:12px'>Sent via /api/test-email endpoint</p>"
+            "Email Test", "#2563EB",
+            f"<h2 style='color:#0F172A;margin-top:0'>Email delivery is working!</h2>"
+            f"<p style='color:#475569'>GLOBALFLY email notifications are active via <strong>{provider.upper()}</strong>.</p>"
+            f"<p style='color:#94A3B8;font-size:12px'>Sent via /api/test-email endpoint</p>"
         ),
-        text="GLOBALFLY SMTP test — email delivery is working correctly.",
+        text=f"GLOBALFLY email test — delivery via {provider.upper()} is working correctly.",
     )
     if ok:
-        return {"status": "ok", "delivered": True, "message": f"Test email delivered to {company_email}"}
+        return {
+            "status": "ok",
+            "provider": provider,
+            "delivered": True,
+            "message": f"Test email delivered to {company_email} via {provider}",
+        }
     else:
         return {
             "status": "error",
+            "provider": provider,
             "delivered": False,
-            "message": "SMTP send failed — check backend logs for the exact error (auth failure, wrong password, etc.)",
+            "message": f"{provider.upper()} send failed — check backend logs for the exact error.",
         }
 
 

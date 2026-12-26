@@ -1,29 +1,39 @@
 """
 GlobalFly Email Service
 =======================
-Uses Python's built-in smtplib — no extra packages needed.
+Uses Python's built-in urllib (Brevo HTTP API) and smtplib (Gmail SMTP fallback)
+— no extra packages needed.
 
 Design principles:
 - Email delivery NEVER prevents a saved application from succeeding.
   All send calls are wrapped so failures are logged, not raised.
-- SMTP credentials are read from environment variables only.
-  Nothing is hard-coded.
-- If SMTP_PASSWORD is empty the service logs a warning and skips sending.
+- Credentials are read from environment variables only. Nothing is hard-coded.
+- If BREVO_API_KEY is set, emails are sent over HTTPS port 443 via Brevo's API
+  (works on Render Free tier, which blocks outbound SMTP ports 25/465/587).
+- Otherwise, falls back to SMTP STARTTLS (works locally with Gmail App Password).
 - Resume files are NOT attached to emails for privacy / size reasons;
   the notification email notes that a resume was uploaded.
 """
 
+import json
 import logging
 import os
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime
 
 logger = logging.getLogger("globalfly.email")
 
-# ── SMTP config from environment ───────────────────────────────────────────────
+# ── Email config from environment ──────────────────────────────────────────────
+BREVO_API_URL      = "https://api.brevo.com/v3/smtp/email"
+BREVO_API_KEY      = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+BREVO_SENDER_NAME  = os.getenv("BREVO_SENDER_NAME", "GLOBALFLY Consultancy").strip()
+
 SMTP_HOST     = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT     = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER     = os.getenv("SMTP_USER", "").strip()
@@ -32,24 +42,69 @@ COMPANY_EMAIL = os.getenv("COMPANY_EMAIL", "").strip()
 SEND_CONFIRM  = os.getenv("SEND_APPLICANT_CONFIRMATION", "true").lower() == "true"
 
 
+def get_provider() -> str | None:
+    """Return active email provider ('brevo', 'smtp', or None if unconfigured)."""
+    if BREVO_API_KEY and COMPANY_EMAIL:
+        return "brevo"
+    if SMTP_USER and SMTP_PASSWORD and COMPANY_EMAIL:
+        return "smtp"
+    return None
+
+
 def _is_configured() -> bool:
-    """Return True only when all required env vars are present."""
-    if not SMTP_USER or not SMTP_PASSWORD or not COMPANY_EMAIL:
-        logger.warning(
-            "Email not configured — set SMTP_USER, SMTP_PASSWORD, COMPANY_EMAIL in .env"
-        )
-        return False
-    return True
+    """Return True only when a supported provider has its required env vars."""
+    if get_provider() is not None:
+        return True
+    logger.warning(
+        "Email not configured — set BREVO_API_KEY + COMPANY_EMAIL "
+        "(or SMTP_USER + SMTP_PASSWORD + COMPANY_EMAIL) in environment"
+    )
+    return False
 
 
-def _send(to: str, subject: str, html: str, text: str) -> bool:
-    """
-    Low-level send via SMTP STARTTLS.
-    Returns True on success, False on any failure (never raises).
-    """
-    if not _is_configured():
-        return False
+def _send_via_brevo(to: str, subject: str, html: str, text: str) -> bool:
+    """Send email over HTTPS (port 443) via Brevo Transactional Email API."""
+    sender_email = BREVO_SENDER_EMAIL or SMTP_USER or COMPANY_EMAIL
+    payload = {
+        "sender": {"name": BREVO_SENDER_NAME or "GLOBALFLY Consultancy", "email": sender_email},
+        "to": [{"email": to}],
+        "subject": subject,
+        "htmlContent": html,
+        "textContent": text,
+    }
+    if COMPANY_EMAIL:
+        payload["replyTo"] = {"email": COMPANY_EMAIL}
 
+    req = urllib.request.Request(
+        BREVO_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "api-key": BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "globalfly-backend/2.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            status = getattr(resp, "status", 200)
+            if 200 <= status < 300:
+                logger.info("Email sent via Brevo  to=%s  subject=%r", to, subject)
+                return True
+            logger.error("Brevo unexpected HTTP %s sending to %s", status, to)
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:300]
+        logger.error("Brevo API error HTTP %s sending to %s: %s", exc.code, to, body)
+    except urllib.error.URLError as exc:
+        logger.error("Brevo connection error sending to %s: %s", to, exc.reason)
+    except Exception as exc:
+        logger.error("Unexpected Brevo email error to %s: %s", to, exc)
+    return False
+
+
+def _send_via_smtp(to: str, subject: str, html: str, text: str) -> bool:
+    """Send email via SMTP STARTTLS (used when BREVO_API_KEY is not set)."""
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"]    = f"GLOBALFLY Consultancy <{SMTP_USER}>"
@@ -66,7 +121,7 @@ def _send(to: str, subject: str, html: str, text: str) -> bool:
             server.starttls(context=context)
             server.login(SMTP_USER, SMTP_PASSWORD)
             server.sendmail(SMTP_USER, [to], msg.as_string())
-        logger.info("Email sent  to=%s  subject=%r", to, subject)
+        logger.info("Email sent via SMTP  to=%s  subject=%r", to, subject)
         return True
     except smtplib.SMTPAuthenticationError:
         logger.error(
@@ -77,6 +132,20 @@ def _send(to: str, subject: str, html: str, text: str) -> bool:
         logger.error("SMTP error sending to %s: %s", to, exc)
     except Exception as exc:
         logger.error("Unexpected email error to %s: %s", to, exc)
+    return False
+
+
+def _send(to: str, subject: str, html: str, text: str) -> bool:
+    """
+    Low-level send using Brevo HTTP API when BREVO_API_KEY is configured,
+    otherwise SMTP STARTTLS. Returns True on success, False on failure (never raises).
+    """
+    provider = get_provider()
+    if provider == "brevo":
+        return _send_via_brevo(to, subject, html, text)
+    if provider == "smtp":
+        return _send_via_smtp(to, subject, html, text)
+    _is_configured()
     return False
 
 
