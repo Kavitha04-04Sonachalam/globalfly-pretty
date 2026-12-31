@@ -7,6 +7,10 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Optional
 
+try:
+    import phonenumbers
+except ImportError:
+    phonenumbers = None
 from dotenv import load_dotenv, find_dotenv
 _env_path = find_dotenv() or str(Path(__file__).resolve().parents[2] / ".env")
 load_dotenv(_env_path, override=False)
@@ -62,25 +66,51 @@ def validate_email_format(email: str) -> str:
     return normalize_email(cleaned)
 
 
-def validate_phone(phone: str) -> str:
+def validate_phone(phone: str, required: bool = True) -> Optional[str]:
     """
-    Validate that the national part of the phone number is exactly 10 digits.
-    Accepts: +91 9876543210 | 9876543210 | +1 9876543210
-    Strips leading country-code prefix (+XX…) then requires exactly 10 digits.
+    Validate an international phone number using Google's libphonenumber (phonenumbers).
+    Supports E.164 and formatted numbers with +, spaces, or hyphens (e.g.
+    +91 9876543210, +1 2025550123, +44 7700900123, +49 15123456789).
+    Returns normalized E.164 format (e.g. +919876543210).
     """
-    raw = phone.strip()
+    raw = (phone or "").strip()
     if not raw:
-        raise HTTPException(status_code=422, detail="Phone number is required.")
-    # Remove optional country-code prefix (+1 to +4 digits, optionally followed by space/dash)
-    national = re.sub(r"^\+\d{1,4}[\s\-.]?", "", raw)
-    # Remove all remaining non-digit characters (spaces, dashes, dots)
-    digits = re.sub(r"\D", "", national)
-    if len(digits) != 10:
+        if required:
+            raise HTTPException(status_code=422, detail="Phone number is required.")
+        return None
+
+    # Allow only digits, +, spaces, hyphens, parentheses, dots
+    if not re.match(r"^[0-9+\-\s().]+$", raw):
         raise HTTPException(
             status_code=422,
-            detail="Please enter a valid 10-digit phone number."
+            detail="Please enter a valid international phone number including country code."
         )
-    return raw  # Return the original user-supplied value (do not silently modify)
+
+    if phonenumbers is not None:
+        try:
+            # Parse as international when '+' is supplied; otherwise assume default region IN
+            region = None if raw.startswith("+") else "IN"
+            parsed = phonenumbers.parse(raw, region)
+            if not phonenumbers.is_valid_number(parsed):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Please enter a valid international phone number including country code."
+                )
+            return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+        except phonenumbers.NumberParseException:
+            raise HTTPException(
+                status_code=422,
+                detail="Please enter a valid international phone number including country code."
+            )
+
+    # Fallback E.164 validation if phonenumbers is not installed in local environment
+    digits_only = re.sub(r"\D", "", raw)
+    if not (7 <= len(digits_only) <= 15):
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a valid international phone number including country code."
+        )
+    return f"+{digits_only}" if raw.startswith("+") else f"+91{digits_only}"
 
 
 def validate_resume(resume: Optional[UploadFile]) -> Optional[str]:
@@ -168,7 +198,7 @@ async def create_nursing_application(
         raise HTTPException(status_code=422, detail="Nursing qualification is required.")
 
     email_norm = validate_email_format(email)
-    validate_phone(phone)
+    phone_e164 = validate_phone(phone)
     resume_filename = validate_resume(resume)
 
     if not parse_consent(consent):
@@ -189,7 +219,7 @@ async def create_nursing_application(
         full_name=full_name,
         email=email.strip(),
         email_normalized=email_norm,
-        phone=phone.strip(),
+        phone=phone_e164,
         qualification=qualification.strip(),
         current_location=(currentLocation or currentCityCountry or "").strip() or None,
         graduation_year=graduationYear,
@@ -270,8 +300,11 @@ async def create_chef_application(
         raise HTTPException(status_code=422, detail="English language level is required.")
 
     email_norm = validate_email_format(email)
-    validate_phone(phone)
+    phone_e164 = validate_phone(phone)
     resume_filename = validate_resume(resume)
+
+    if cuisineSpecialisation.strip() == "Other" and not (otherCuisine or "").strip():
+        raise HTTPException(status_code=422, detail="Please specify your cuisine specialisation.")
 
     if not parse_consent(consent):
         raise HTTPException(status_code=422, detail="Privacy consent is required to submit.")
@@ -289,7 +322,7 @@ async def create_chef_application(
         full_name=full_name,
         email=email.strip(),
         email_normalized=email_norm,
-        phone=phone.strip(),
+        phone=phone_e164,
         current_location=currentLocation.strip(),
         current_job_title=currentJobTitle.strip(),
         cuisine_specialisation=cuisineSpecialisation.strip(),
@@ -369,7 +402,7 @@ async def create_engineering_application(
         raise HTTPException(status_code=422, detail="German language level is required.")
 
     email_norm = validate_email_format(email)
-    validate_phone(phone)
+    phone_e164 = validate_phone(phone)
     resume_filename = validate_resume(resume)
 
     if not parse_consent(consent):
@@ -388,7 +421,7 @@ async def create_engineering_application(
         full_name=full_name,
         email=email.strip(),
         email_normalized=email_norm,
-        phone=phone.strip(),
+        phone=phone_e164,
         current_location=currentLocation.strip(),
         discipline=discipline.strip(),
         qualification=qualification.strip(),
@@ -455,9 +488,8 @@ async def create_contact(request: Request, db: Session = Depends(get_db), backgr
 
     email_norm = validate_email_format(email_raw)
 
-    # Phone is optional for contact form; validate only if provided
-    if phone:
-        validate_phone(phone)
+    # Phone is optional for contact form; validate & normalize to E.164 if provided
+    phone_e164 = validate_phone(phone, required=False) if phone else None
 
     # Cooldown: reject accidental duplicate if same email submitted within last 60 seconds
     from sqlalchemy import text
@@ -479,7 +511,7 @@ async def create_contact(request: Request, db: Session = Depends(get_db), backgr
     record = ContactEnquiry(
         full_name=full_name,
         email=email_raw,
-        phone=phone or None,
+        phone=phone_e164,
         subject=subject or None,
         message=message,
         consent=bool(consent),

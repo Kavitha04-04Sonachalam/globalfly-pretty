@@ -1,79 +1,88 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CheckCircle2, Send, AlertCircle } from 'lucide-react';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import PhoneInputField from '../ui/PhoneInputField';
 import { submitContact } from '../../services/api';
+import {
+  validateFullName,
+  validateEmail,
+  validateRequiredText,
+  formatSubmissionError,
+} from '../../utils/formValidation';
 
-const EMAIL_REGEX = /^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/i;
-
-const validatePhone = (value) => {
-  if (!value || !value.trim()) return true; // Optional for contact form
-  const national = value.trim().replace(/^\+\d{1,4}[\s\-.]?/, '');
-  const digits = national.replace(/\D/g, '');
-  return digits.length === 10 || 'Please enter a valid 10-digit phone number.';
+const DEFAULT_VALUES = {
+  fullName: '',
+  email: '',
+  phone: '',
+  subject: '',
+  message: '',
+  consent: false,
 };
 
 export const ContactForm = () => {
   const {
-    register, handleSubmit, reset,
+    register,
+    control,
+    handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
-  } = useForm();
+  } = useForm({
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
+    defaultValues: DEFAULT_VALUES,
+  });
 
+  const submittingRef = useRef(false);
   const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage,   setErrorMessage]   = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const onSubmit = async (data) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSuccessMessage('');
     setErrorMessage('');
 
     try {
       const payload = {
         fullName: data.fullName.trim(),
-        name:     data.fullName.trim(),
-        email:    data.email.trim(),
-        phone:    data.phone?.trim() || '',
-        subject:  data.subject?.trim() || '',
-        message:  data.message.trim(),
-        consent:  Boolean(data.consent),
+        name: data.fullName.trim(),
+        email: data.email.trim(),
+        phone: data.phone?.trim() || '',
+        subject: data.subject.trim(),
+        message: data.message.trim(),
+        consent: Boolean(data.consent),
       };
 
       const res = await submitContact(payload);
       if (res && res.success) {
         setSuccessMessage(res.message || 'Thank you! Your message has been sent. Our team will get back to you.');
-        reset();
+        reset(DEFAULT_VALUES);
       } else {
         setErrorMessage(res?.message || 'Failed to send your message. Please try again.');
       }
     } catch (err) {
-      const status = err?.response?.status;
-      const detail = err?.response?.data?.detail;
-      if (status === 429) {
-        setErrorMessage(detail || 'Your message was already received. Please wait a moment before submitting again.');
-      } else if (status === 422) {
-        setErrorMessage(typeof detail === 'string' ? detail : JSON.stringify(detail));
-      } else if (!err?.response) {
-        setErrorMessage('Cannot reach the server. Please make sure the backend is running on port 8000.');
-      } else {
-        setErrorMessage(`Submission failed (${status}). Please try again.`);
-      }
+      setErrorMessage(formatSubmissionError(err));
+    } finally {
+      submittingRef.current = false;
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-left" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-left" noValidate autoComplete="off">
       {successMessage && (
-        <div className="p-5 rounded-2xl bg-[#DCFCE7] border border-[#86EFAC] flex items-start gap-3 shadow-sm">
+        <div role="status" className="p-5 rounded-2xl bg-[#DCFCE7] border border-[#86EFAC] flex items-start gap-3 shadow-sm">
           <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-sm text-[#166534]">Message Sent Successfully</p>
+            <p className="font-bold text-sm text-[#166534]">Message Sent Successfully!</p>
             <p className="text-xs font-normal mt-0.5 text-[#15803D]">{successMessage}</p>
           </div>
         </div>
       )}
       {errorMessage && (
-        <div className="p-5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 shadow-sm">
+        <div role="alert" className="p-5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 shadow-sm">
           <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-sm text-red-700">Error Sending Message</p>
@@ -86,40 +95,36 @@ export const ContactForm = () => {
         <Input
           label="Full Name *"
           placeholder="e.g. Rahul Verma"
-          {...register('fullName', {
-            required: 'Full name is required.',
-            minLength: { value: 2, message: 'Name must be at least 2 characters.' },
-            validate: v => v.trim().length >= 2 || 'Full name is required.',
-          })}
+          autoComplete="off"
+          {...register('fullName', { validate: validateFullName })}
           error={errors.fullName?.message}
         />
         <Input
           label="Email Address *"
           type="email"
           placeholder="rahul@example.com"
-          {...register('email', {
-            required: 'Email address is required.',
-            pattern: { value: EMAIL_REGEX, message: 'Invalid email address.' },
-            validate: v => EMAIL_REGEX.test(v.trim()) || 'Invalid email address.',
-          })}
+          autoComplete="off"
+          {...register('email', { validate: validateEmail })}
           error={errors.email?.message}
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
-          label="Phone Number"
-          placeholder="e.g. +91 9876543210 (Optional)"
-          {...register('phone', { validate: validatePhone })}
+        <PhoneInputField
+          name="phone"
+          control={control}
+          label="Phone Number (Optional)"
+          required={false}
+          defaultCountry="IN"
+          placeholder="Enter phone number"
           error={errors.phone?.message}
+          disabled={isSubmitting}
         />
         <Input
           label="Subject *"
           placeholder="e.g. Nursing Job Inquiry / General Questions"
-          {...register('subject', {
-            required: 'Subject is required.',
-            validate: v => v.trim().length > 0 || 'Subject is required.',
-          })}
+          autoComplete="off"
+          {...register('subject', { validate: validateRequiredText('Subject', 2, 150) })}
           error={errors.subject?.message}
         />
       </div>
@@ -129,12 +134,12 @@ export const ContactForm = () => {
         <textarea
           rows={4}
           placeholder="Tell us how we can help, and our team will get back to you..."
-          className="w-full px-4 py-3 text-sm text-[#0F172A] bg-white border border-[#CBD5E1] rounded-xl outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-all placeholder:text-[#94A3B8]"
-          {...register('message', {
-            required: 'Message is required.',
-            minLength: { value: 10, message: 'Message must be at least 10 characters.' },
-            validate: v => v.trim().length >= 10 || 'Message must be at least 10 characters.',
-          })}
+          className={`w-full px-4 py-3 text-sm text-[#0F172A] bg-white border rounded-xl outline-none focus:ring-2 transition-all placeholder:text-[#94A3B8] ${
+            errors.message
+              ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
+              : 'border-[#CBD5E1] focus:border-[#2563EB] focus:ring-[#2563EB]/10'
+          }`}
+          {...register('message', { validate: validateRequiredText('Message', 10, 2000) })}
         />
         {errors.message && <p className="text-xs text-red-600 font-medium">{errors.message.message}</p>}
       </div>
@@ -158,10 +163,16 @@ export const ContactForm = () => {
           variant="primary"
           size="lg"
           disabled={isSubmitting}
-          icon={Send}
+          icon={isSubmitting ? undefined : Send}
           className="w-full justify-center shadow-md hover:shadow-lg font-bold transition-all"
         >
-          {isSubmitting ? <LoadingSpinner size="sm" /> : 'Send Message'}
+          {isSubmitting ? (
+            <span className="inline-flex items-center gap-2">
+              <LoadingSpinner size="sm" /> Submitting...
+            </span>
+          ) : (
+            'Send Message'
+          )}
         </Button>
       </div>
     </form>

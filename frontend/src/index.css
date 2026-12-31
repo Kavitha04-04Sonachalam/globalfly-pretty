@@ -166,14 +166,39 @@ html {
 /* ── Brand Colour Utilities ──────────────────────────────────────────────── */
 
 .brand-gradient-text {
-  background: linear-gradient(135deg, #FFC928, #FFE066, #FFC928);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #D40511;
 }
 
 .brand-gradient-bg {
   background: linear-gradient(135deg, #FFC928 0%, #E6B400 100%);
+}
+
+.tricolor-stripe {
+  background: linear-gradient(
+    to right,
+    #111111 0%,
+    #111111 33.333%,
+    #D40511 33.333%,
+    #D40511 66.666%,
+    #FFC928 66.666%,
+    #FFC928 100%
+  );
+}
+
+.tricolor-bar {
+  display: block;
+  width: 120px;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #111111 0%,
+    #111111 33.333%,
+    #D40511 33.333%,
+    #D40511 66.666%,
+    #FFC928 66.666%,
+    #FFC928 100%
+  );
 }
 
 /* ── Section Colour Helpers ──────────────────────────────────────────────── */
@@ -240,14 +265,26 @@ html {
   box-shadow: 0 8px 24px rgba(255, 201, 40, 0.38);
 }
 
+.btn-brand-red {
+  background: #D40511;
+  color: #FFFFFF;
+  border-color: #D40511;
+}
+.btn-brand-red:hover {
+  background: #B8040E;
+  border-color: #B8040E;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(212, 5, 17, 0.32);
+}
+
 .btn-brand-outline {
   background: transparent;
-  color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.28);
+  color: #111111;
+  border-color: #D1D5DB;
 }
 .btn-brand-outline:hover {
-  border-color: #FFC928;
-  color: #FFC928;
+  border-color: #D40511;
+  color: #D40511;
 }
 
 .btn-brand-dark {
@@ -326,7 +363,7 @@ html {
   left: 0;
   width: 0;
   height: 2px;
-  background: #FFC928;
+  background: #D40511;
   transition: width 0.28s ease;
   border-radius: 1px;
 }
@@ -334,6 +371,45 @@ html {
 .nav-link:hover::after,
 .nav-link.active::after {
   width: 100%;
+}
+
+/* ── International Phone Input Styling ───────────────────────────────────── */
+
+.gf-phone-input .PhoneInput {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.25rem;
+}
+
+.gf-phone-input .PhoneInputCountry {
+  display: flex;
+  align-items: center;
+  margin-right: 0.25rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid #CBD5E1;
+}
+
+.gf-phone-input .PhoneInputCountryIcon {
+  width: 1.5rem;
+  height: 1rem;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.gf-phone-input .PhoneInputCountrySelectArrow {
+  margin-left: 0.35rem;
+  opacity: 0.7;
+}
+
+.gf-phone-input .PhoneInputInput {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 0.875rem;
+  color: #0F172A;
 }
 
 /* ── Reduced Motion ──────────────────────────────────────────────────────── */

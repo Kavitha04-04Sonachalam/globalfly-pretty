@@ -46,7 +46,9 @@ export const Footer = () => {
   }, []);
 
   return (
-    <footer style={{ background: '#0D0D0D', color: '#FFFFFF', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+    <footer style={{ background: '#111111', color: '#FFFFFF' }}>
+      {/* German tricolor accent bar */}
+      <div className="h-[4px] w-full tricolor-stripe" />
 
       {/* ── Yellow CTA strip ── */}
       <div style={{ background: '#FFC928', padding: '22px 0' }}>
@@ -55,14 +57,14 @@ export const Footer = () => {
             <p className="font-display font-black text-xl" style={{ color: '#111111' }}>
               Ready to Build Your Career in Germany?
             </p>
-            <p className="text-sm font-medium mt-0.5" style={{ color: 'rgba(17,17,17,0.68)' }}>
+            <p className="text-sm font-medium mt-0.5" style={{ color: 'rgba(17,17,17,0.72)' }}>
               Connect with our team for a free eligibility assessment.
             </p>
           </div>
           <Link to="/check-eligibility">
             <button
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-bold text-sm transition-all hover:scale-105 active:scale-95 flex-shrink-0"
-              style={{ background: '#111111', color: '#FFC928' }}
+              className="flex items-center gap-2 px-6 py-3 rounded-full font-bold text-sm transition-all hover:scale-105 active:scale-95 flex-shrink-0 shadow-sm"
+              style={{ background: '#D40511', color: '#FFFFFF' }}
             >
               Check Eligibility
               <ArrowUp className="w-4 h-4 rotate-45" />

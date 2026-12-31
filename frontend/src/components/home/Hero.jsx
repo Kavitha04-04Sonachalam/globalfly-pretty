@@ -41,47 +41,42 @@ export const Hero = () => {
 
   return (
     <section
-      className="relative min-h-screen flex flex-col justify-center overflow-hidden"
-      style={{ background: '#111111' }}
+      className="relative flex flex-col justify-center overflow-hidden"
+      style={{
+        background: 'linear-gradient(180deg, #FFFFFF 0%, #F9FAFB 100%)',
+        borderBottom: '1px solid #E5E7EB',
+      }}
     >
-      {/* ── Geometric background decorations ── */}
-      {/* Concentric rings top-right */}
+      {/* ── Subtle geometric background decorations (German tricolor glow) ── */}
       <div
-        className="absolute top-[-130px] right-[-130px] w-[640px] h-[640px] rounded-full pointer-events-none animate-pulseGlow"
-        style={{ border: '1px solid rgba(255,201,40,0.11)' }}
+        className="absolute top-[-140px] right-[-140px] w-[560px] h-[560px] rounded-full pointer-events-none animate-pulseGlow"
+        style={{ border: '1px solid rgba(212,5,17,0.12)' }}
       />
       <div
-        className="absolute top-[-70px] right-[-70px] w-[420px] h-[420px] rounded-full pointer-events-none animate-pulseGlow"
-        style={{ border: '1px solid rgba(255,201,40,0.17)', animationDelay: '1s' }}
+        className="absolute top-[-70px] right-[-70px] w-[380px] h-[380px] rounded-full pointer-events-none animate-pulseGlow"
+        style={{ border: '1px solid rgba(255,201,40,0.28)', animationDelay: '1s' }}
       />
-      {/* Bottom-left ring */}
       <div
-        className="absolute bottom-[-90px] left-[-90px] w-[500px] h-[500px] rounded-full pointer-events-none animate-pulseGlow"
-        style={{ border: '1px solid rgba(255,201,40,0.09)', animationDelay: '1.5s' }}
+        className="absolute bottom-[-90px] left-[-90px] w-[420px] h-[420px] rounded-full pointer-events-none animate-pulseGlow"
+        style={{ border: '1px solid rgba(17,17,17,0.06)', animationDelay: '1.5s' }}
       />
-      {/* Rotating dashed orbit */}
-      <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[820px] h-[820px] rounded-full pointer-events-none animate-rotateSlow hidden lg:block"
-        style={{ border: '1px dashed rgba(255,201,40,0.055)' }}
-      />
-      {/* Ambient glow blobs */}
       <div
         className="absolute top-1/4 right-1/4 w-72 h-72 rounded-full blur-3xl pointer-events-none animate-floatSlow"
-        style={{ background: 'rgba(255,201,40,0.055)' }}
+        style={{ background: 'rgba(255,201,40,0.14)' }}
       />
       <div
-        className="absolute bottom-1/3 left-1/3 w-96 h-96 rounded-full blur-3xl pointer-events-none animate-floatSlow"
-        style={{ background: 'rgba(255,201,40,0.038)', animationDelay: '2s' }}
+        className="absolute bottom-1/4 left-1/4 w-80 h-80 rounded-full blur-3xl pointer-events-none animate-floatSlow"
+        style={{ background: 'rgba(212,5,17,0.06)', animationDelay: '2s' }}
       />
 
       {/* ── Main content ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-28 lg:py-36 relative z-10 w-full">
-        <div ref={textRef} className="max-w-5xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 relative z-10 w-full">
+        <div ref={textRef} className="max-w-4xl">
 
           {/* Badge */}
-          <div data-animate className="mb-8">
-            <span className="section-badge section-badge-yellow">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FFC928] animate-pulse" />
+          <div data-animate className="mb-7">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-[#FFC928] text-[#111111] shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D40511] animate-pulse" />
               Germany Overseas Recruitment &amp; Career Consultancy
             </span>
           </div>
@@ -89,20 +84,24 @@ export const Hero = () => {
           {/* Headline */}
           <h1
             data-animate
-            className="font-display font-black leading-[1.04] tracking-tight mb-6 text-white"
-            style={{ fontSize: 'clamp(2.8rem, 7vw, 6rem)' }}
+            className="font-display font-black leading-[1.05] tracking-tight mb-5 text-[#111111]"
+            style={{ fontSize: 'clamp(2.6rem, 6.5vw, 5.25rem)' }}
           >
             Your Career in{' '}
-            <span className="brand-gradient-text">Germany</span>
+            <span className="text-[#D40511]">Germany</span>
             <br />
             Starts Here.
           </h1>
 
+          {/* German tricolor divider */}
+          <div data-animate className="mb-6">
+            <span className="tricolor-bar" />
+          </div>
+
           {/* Subtitle */}
           <p
             data-animate
-            className="text-lg sm:text-xl leading-relaxed mb-10 max-w-2xl"
-            style={{ color: 'rgba(255,255,255,0.62)' }}
+            className="text-lg sm:text-xl leading-relaxed mb-9 max-w-2xl text-gray-600"
           >
             We connect qualified nurses, chefs, engineers, and students with
             verified employers and institutions across Germany — with structured
@@ -110,15 +109,15 @@ export const Hero = () => {
           </p>
 
           {/* CTAs */}
-          <div data-animate className="flex flex-wrap items-center gap-4 mb-14">
+          <div data-animate className="flex flex-wrap items-center gap-3.5 mb-12">
             <Link to="/jobs">
-              <button className="btn-brand btn-brand-primary">
+              <button className="inline-flex items-center gap-2 rounded-full bg-[#D40511] hover:bg-[#B8040E] text-white font-display font-bold text-sm px-7 py-3.5 transition-all hover:-translate-y-0.5 shadow-sm">
                 Explore Opportunities
                 <ArrowRight className="w-4 h-4" />
               </button>
             </Link>
             <Link to="/check-eligibility">
-              <button className="btn-brand btn-brand-outline">
+              <button className="inline-flex items-center gap-2 rounded-full bg-[#FFC928] hover:bg-[#E6B400] text-[#111111] font-display font-bold text-sm px-7 py-3.5 transition-all hover:-translate-y-0.5 shadow-sm">
                 <Compass className="w-4 h-4" />
                 Check Eligibility
               </button>
@@ -126,18 +125,14 @@ export const Hero = () => {
           </div>
 
           {/* Trust pill badges */}
-          <div data-animate className="flex flex-wrap gap-3">
+          <div data-animate className="flex flex-wrap gap-2.5">
             {TRUST_ITEMS.map(({ icon: Icon, label }, i) => (
               <div
                 key={i}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-full"
-                style={{
-                  background: 'rgba(255,255,255,0.055)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                }}
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-xs"
               >
-                <Icon className="w-4 h-4" style={{ color: '#FFC928' }} />
-                <span className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                <Icon className="w-4 h-4 text-[#D40511]" />
+                <span className="text-xs font-semibold text-[#111111]">
                   {label}
                 </span>
               </div>
@@ -146,22 +141,16 @@ export const Hero = () => {
         </div>
 
         {/* Stats strip */}
-        <div
-          className="mt-16 pt-12 border-t grid grid-cols-2 md:grid-cols-4 gap-8"
-          style={{ borderColor: 'rgba(255,255,255,0.08)' }}
-        >
+        <div className="mt-14 pt-10 border-t border-gray-200 grid grid-cols-2 md:grid-cols-4 gap-8">
           {STATS.map(({ num, label }, i) => (
             <div key={i} className="text-left">
               <div
                 className="font-display font-black text-3xl sm:text-4xl mb-1"
-                style={{ color: '#FFC928' }}
+                style={{ color: i % 2 === 0 ? '#D40511' : '#111111' }}
               >
                 {num}
               </div>
-              <div
-                className="text-xs font-semibold uppercase tracking-wide"
-                style={{ color: 'rgba(255,255,255,0.38)' }}
-              >
+              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                 {label}
               </div>
             </div>
@@ -170,14 +159,11 @@ export const Hero = () => {
       </div>
 
       {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-floatY">
-        <span
-          className="text-[10px] font-bold uppercase tracking-widest"
-          style={{ color: 'rgba(255,255,255,0.28)' }}
-        >
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-1 animate-floatY">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
           Scroll
         </span>
-        <ChevronDown className="w-5 h-5" style={{ color: 'rgba(255,255,255,0.28)' }} />
+        <ChevronDown className="w-4 h-4 text-gray-400" />
       </div>
     </section>
   );

@@ -4,7 +4,7 @@ import { Menu, X, ArrowRight, ChevronDown, Globe2 } from 'lucide-react';
 
 import InstagramIcon from '../ui/InstagramIcon';
 import siteConfig from '../../config/site';
-import logoHorizontalWhite from '../../assets/logos/logo-horizontal-white.png';
+import logoHorizontalColor from '../../assets/logos/logo-horizontal-color.png';
 
 const GERMANY_PATHWAYS = [
   { label: 'Work in Germany',   path: '/work-in-germany',  desc: 'Employment pathways & work permits' },
@@ -67,34 +67,31 @@ export const Header = () => {
 
   return (
     <>
-      {/* Yellow top-stripe accent */}
-      <div
-        className="fixed top-0 left-0 right-0 z-50 h-[3px]"
-        style={{ background: 'linear-gradient(to right, #FFC928, #E6B400, #FFC928)' }}
-      />
+      {/* German tricolor top-stripe accent */}
+      <div className="fixed top-0 left-0 right-0 z-50 h-[4px] tricolor-stripe" />
 
       <header
         className="fixed left-0 right-0 z-40"
         style={{
-          top: '3px',
+          top: '4px',
           transition: 'background 0.3s ease, box-shadow 0.3s ease, border-bottom 0.3s ease',
-          background: isScrolled ? 'rgba(15,23,42,0.97)' : 'rgba(15,23,42,0.88)',
-          backdropFilter: 'blur(18px)',
-          WebkitBackdropFilter: 'blur(18px)',
-          borderBottom: isScrolled ? '1px solid rgba(255,255,255,0.08)' : '1px solid transparent',
-          boxShadow: isScrolled ? '0 4px 24px rgba(0,0,0,0.3)' : 'none',
+          background: isScrolled ? 'rgba(255,255,255,0.98)' : '#FFFFFF',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderBottom: '1px solid #E5E7EB',
+          boxShadow: isScrolled ? '0 6px 24px rgba(17,17,17,0.08)' : '0 1px 6px rgba(17,17,17,0.04)',
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
 
-            {/* ── Finalized GLOBALFLY horizontal logo (monochrome white for dark header) ── */}
+            {/* ── Finalized GLOBALFLY horizontal full-color logo (light header) ── */}
             <Link to="/" className="flex items-center group flex-shrink-0" aria-label="GlobalFly Consultancy Pvt Ltd - Home">
               <img
-                src={logoHorizontalWhite}
+                src={logoHorizontalColor}
                 alt="GlobalFly Consultancy Pvt Ltd"
                 width="1657"
-                height="358"
+                height="357"
                 className="h-8 sm:h-9 lg:h-10 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90"
               />
             </Link>
@@ -106,7 +103,7 @@ export const Header = () => {
               <Link
                 to="/"
                 className={`nav-link px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                  isActive('/') ? 'text-[#FFC928]' : 'text-white/80 hover:text-white'
+                  isActive('/') ? 'text-[#D40511]' : 'text-[#111111] hover:text-[#D40511]'
                 }`}
               >
                 Home
@@ -116,7 +113,7 @@ export const Header = () => {
               <div className="relative">
                 <button
                   className={`nav-link px-3 py-2 text-sm font-semibold flex items-center gap-1 transition-colors duration-200 ${
-                    location.pathname.startsWith('/jobs') ? 'text-[#FFC928]' : 'text-white/80 hover:text-white'
+                    location.pathname.startsWith('/jobs') ? 'text-[#D40511]' : 'text-[#111111] hover:text-[#D40511]'
                   }`}
                   onClick={() => toggle('jobs')}
                 >
@@ -128,15 +125,13 @@ export const Header = () => {
                 </button>
                 {dropdown === 'jobs' && (
                   <div
-                    className="absolute top-full left-0 mt-2 w-52 rounded-xl overflow-hidden shadow-2xl animate-fadeIn"
-                    style={{ background: '#1A1A2E', border: '1px solid rgba(255,255,255,0.1)' }}
+                    className="absolute top-full left-0 mt-2 w-56 rounded-xl overflow-hidden shadow-xl animate-fadeIn bg-white border border-gray-200"
                   >
                     {JOB_SECTORS.map((item) => (
                       <Link
                         key={item.path}
                         to={item.path}
-                        className="block px-4 py-3 text-sm font-semibold transition-colors hover:text-[#FFC928] hover:bg-white/5"
-                        style={{ color: 'rgba(255,255,255,0.72)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+                        className="block px-4 py-3 text-sm font-semibold text-[#111111] transition-colors hover:text-[#D40511] hover:bg-red-50/70 border-b border-gray-100 last:border-b-0"
                       >
                         {item.label}
                       </Link>
@@ -150,12 +145,12 @@ export const Header = () => {
                 <button
                   className={`nav-link px-3 py-2 text-sm font-semibold flex items-center gap-1 transition-colors duration-200 ${
                     ['/work-in-germany', '/study-in-germany', '/ausbildung'].includes(location.pathname)
-                      ? 'text-[#FFC928]'
-                      : 'text-white/80 hover:text-white'
+                      ? 'text-[#D40511]'
+                      : 'text-[#111111] hover:text-[#D40511]'
                   }`}
                   onClick={() => toggle('germany')}
                 >
-                  <Globe2 className="w-3.5 h-3.5" />
+                  <Globe2 className="w-3.5 h-3.5 text-[#D40511]" />
                   Germany
                   <ChevronDown
                     className="w-3.5 h-3.5 transition-transform duration-200"
@@ -164,20 +159,18 @@ export const Header = () => {
                 </button>
                 {dropdown === 'germany' && (
                   <div
-                    className="absolute top-full left-0 mt-2 w-64 rounded-xl overflow-hidden shadow-2xl animate-fadeIn"
-                    style={{ background: '#1A1A2E', border: '1px solid rgba(255,255,255,0.1)' }}
+                    className="absolute top-full left-0 mt-2 w-64 rounded-xl overflow-hidden shadow-xl animate-fadeIn bg-white border border-gray-200"
                   >
                     {GERMANY_PATHWAYS.map((item) => (
                       <Link
                         key={item.path}
                         to={item.path}
-                        className="block px-4 py-3.5 group transition-colors hover:bg-white/5"
-                        style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+                        className="block px-4 py-3.5 group transition-colors hover:bg-red-50/70 border-b border-gray-100 last:border-b-0"
                       >
-                        <div className="text-sm font-semibold text-white/88 group-hover:text-[#FFC928] transition-colors">
+                        <div className="text-sm font-semibold text-[#111111] group-hover:text-[#D40511] transition-colors">
                           {item.label}
                         </div>
-                        <div className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        <div className="text-xs mt-0.5 text-gray-500">
                           {item.desc}
                         </div>
                       </Link>
@@ -190,7 +183,7 @@ export const Header = () => {
               <Link
                 to="/services"
                 className={`nav-link px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                  isActive('/services') ? 'text-[#FFC928]' : 'text-white/80 hover:text-white'
+                  isActive('/services') ? 'text-[#D40511]' : 'text-[#111111] hover:text-[#D40511]'
                 }`}
               >
                 Services
@@ -200,7 +193,7 @@ export const Header = () => {
               <Link
                 to="/about"
                 className={`nav-link px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                  isActive('/about') ? 'text-[#FFC928]' : 'text-white/80 hover:text-white'
+                  isActive('/about') ? 'text-[#D40511]' : 'text-[#111111] hover:text-[#D40511]'
                 }`}
               >
                 About
@@ -210,31 +203,31 @@ export const Header = () => {
               <Link
                 to="/contact"
                 className={`nav-link px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                  isActive('/contact') ? 'text-[#FFC928]' : 'text-white/80 hover:text-white'
+                  isActive('/contact') ? 'text-[#D40511]' : 'text-[#111111] hover:text-[#D40511]'
                 }`}
               >
                 Contact
               </Link>
             </nav>
 
-            {/* ── Desktop right CTAs ── */}
-            <div className="hidden lg:flex items-center gap-3">
+            {/* ── Desktop right CTAs (Yellow Eligibility + Red Instagram pills) ── */}
+            <div className="hidden lg:flex items-center gap-2.5">
+              <Link to="/check-eligibility">
+                <button className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC928] hover:bg-[#E6B400] text-[#111111] font-display font-bold text-sm px-5 py-2 transition-all hover:-translate-y-0.5 shadow-sm">
+                  Check Eligibility
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </Link>
               <a
                 href={siteConfig.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit GLOBALFLY on Instagram"
-                className="p-2 rounded-lg transition-all hover:scale-110"
-                style={{ background: 'rgba(255,255,255,0.08)' }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#D40511] hover:bg-[#B8040E] text-white font-display font-bold text-sm px-4 py-2 transition-all hover:-translate-y-0.5 shadow-sm"
               >
-                <InstagramIcon className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.68)' }} />
+                Instagram
+                <InstagramIcon className="w-4 h-4 text-white" />
               </a>
-              <Link to="/check-eligibility">
-                <button className="btn-brand btn-brand-primary text-sm px-5 py-2.5">
-                  Check Eligibility
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </Link>
             </div>
 
             {/* ── Mobile actions ── */}
@@ -244,15 +237,13 @@ export const Header = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit GLOBALFLY on Instagram"
-                className="p-2 rounded-lg"
-                style={{ background: 'rgba(255,255,255,0.08)' }}
+                className="p-2 rounded-full bg-[#D40511] text-white"
               >
-                <InstagramIcon className="w-5 h-5 text-white" />
+                <InstagramIcon className="w-4 h-4 text-white" />
               </a>
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg text-white"
-                style={{ background: 'rgba(255,255,255,0.08)' }}
+                className="p-2 rounded-lg text-[#111111] bg-gray-100 hover:bg-gray-200 transition-colors"
                 aria-label="Toggle navigation menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -263,34 +254,41 @@ export const Header = () => {
       </header>
 
       {/* Spacer for fixed header */}
-      <div className="h-[67px]" />
+      <div className="h-[68px]" />
 
       {/* ── Mobile menu overlay ── */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-x-0 top-[67px] z-39 lg:hidden shadow-2xl animate-fadeIn"
-          style={{ background: '#0F172A', borderTop: '1px solid rgba(255,255,255,0.08)' }}
+          className="fixed inset-x-0 top-[68px] z-39 lg:hidden shadow-2xl animate-fadeIn bg-white border-t border-gray-200"
         >
           <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col gap-1">
             {MOBILE_NAV.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
-                className="block px-4 py-3 rounded-xl text-sm font-semibold transition-all"
-                style={{
-                  color:      isActive(item.path) ? '#FFC928' : 'rgba(255,255,255,0.78)',
-                  background: isActive(item.path) ? 'rgba(255,201,40,0.09)' : 'transparent',
-                }}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                  isActive(item.path)
+                    ? 'text-[#D40511] bg-red-50'
+                    : 'text-[#111111] hover:bg-gray-50 hover:text-[#D40511]'
+                }`}
               >
                 {item.label}
               </Link>
             ))}
-            <div className="pt-4 mt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="pt-4 mt-2 border-t border-gray-200 flex flex-col gap-2.5">
               <Link to="/check-eligibility" className="block w-full">
-                <button className="btn-brand btn-brand-primary w-full justify-center">
+                <button className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FFC928] hover:bg-[#E6B400] text-[#111111] font-display font-bold text-sm px-5 py-3">
                   Check Eligibility <ArrowRight className="w-4 h-4" />
                 </button>
               </Link>
+              <a
+                href={siteConfig.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#D40511] hover:bg-[#B8040E] text-white font-display font-bold text-sm px-5 py-3"
+              >
+                Instagram <InstagramIcon className="w-4 h-4 text-white" />
+              </a>
             </div>
           </div>
         </div>

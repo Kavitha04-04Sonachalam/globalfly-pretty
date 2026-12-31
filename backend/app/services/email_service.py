@@ -15,9 +15,11 @@ Design principles:
   the notification email notes that a resume was uploaded.
 """
 
+import html as html_lib
 import json
 import logging
 import os
+import re
 import smtplib
 import ssl
 import urllib.error
@@ -149,13 +151,29 @@ def _send(to: str, subject: str, html: str, text: str) -> bool:
     return False
 
 
-# ── HTML helpers ───────────────────────────────────────────────────────────────
+# ── HTML & Subject helpers ─────────────────────────────────────────────────────
+
+def _sanitize_subject_part(value: str | None, fallback: str = "Applicant") -> str:
+    """Strip newlines/control chars and normalize whitespace for safe email subjects."""
+    cleaned = re.sub(r"[\r\n\t\x00-\x1f\x7f]+", " ", str(value or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return fallback
+    return cleaned[:100]
+
+
+def _escape(value) -> str:
+    """Safely HTML-escape user-supplied content for email templates."""
+    if value is None or value == "":
+        return "—"
+    return html_lib.escape(str(value), quote=True)
+
 
 def _html_table(rows: list[tuple[str, str]]) -> str:
     cells = "".join(
         f"<tr><td style='padding:6px 12px;font-weight:600;color:#475569;"
-        f"white-space:nowrap;vertical-align:top'>{k}</td>"
-        f"<td style='padding:6px 12px;color:#0F172A'>{v or '—'}</td></tr>"
+        f"white-space:nowrap;vertical-align:top'>{html_lib.escape(k)}</td>"
+        f"<td style='padding:6px 12px;color:#0F172A'>{_escape(v)}</td></tr>"
         for k, v in rows
     )
     return (
@@ -211,7 +229,9 @@ def notify_nursing(data: dict) -> None:
         f"Phone: {data.get('phone')}\nQualification: {data.get('qualification')}\n"
         f"German: {data.get('german_level')}\nResume: {'Yes' if has_resume else 'No'}"
     )
-    _send(COMPANY_EMAIL, f"[GLOBALFLY] New Nursing Application — {data.get('full_name')}", html, text)
+    applicant = _sanitize_subject_part(data.get("full_name"), "Applicant")
+    subject = f"GLOBALFLY | New Nursing Application | {applicant}"
+    _send(COMPANY_EMAIL, subject, html, text)
 
     if SEND_CONFIRM and data.get("email"):
         _send_applicant_confirmation(
@@ -250,12 +270,14 @@ def notify_chef(data: dict) -> None:
         f"Name: {data.get('full_name')}\nEmail: {data.get('email')}\n"
         f"Cuisine: {data.get('cuisine_specialisation')}\nExperience: {data.get('years_of_experience')}"
     )
-    _send(COMPANY_EMAIL, f"[GLOBALFLY] New Chef Application — {data.get('full_name')}", html, text)
+    applicant = _sanitize_subject_part(data.get("full_name"), "Applicant")
+    subject = f"GLOBALFLY | New Chef Application | {applicant}"
+    _send(COMPANY_EMAIL, subject, html, text)
 
     if SEND_CONFIRM and data.get("email"):
         _send_applicant_confirmation(
             data["email"], data.get("full_name", "Applicant"),
-            "Chef / Culinary", "Germany Culinary Recruitment", "#F59E0B"
+            "Chef", "Germany Culinary Recruitment", "#F59E0B"
         )
 
 
@@ -286,7 +308,9 @@ def notify_engineering(data: dict) -> None:
         f"Name: {data.get('full_name')}\nEmail: {data.get('email')}\n"
         f"Discipline: {data.get('discipline')}\nExperience: {data.get('experience')}"
     )
-    _send(COMPANY_EMAIL, f"[GLOBALFLY] New Engineering Application — {data.get('full_name')}", html, text)
+    applicant = _sanitize_subject_part(data.get("full_name"), "Applicant")
+    subject = f"GLOBALFLY | New Engineering Application | {applicant}"
+    _send(COMPANY_EMAIL, subject, html, text)
 
     if SEND_CONFIRM and data.get("email"):
         _send_applicant_confirmation(
@@ -316,12 +340,14 @@ def notify_contact(data: dict) -> None:
         f"Name: {data.get('full_name')}\nEmail: {data.get('email')}\n"
         f"Subject: {data.get('subject')}\nMessage: {data.get('message')}"
     )
-    _send(COMPANY_EMAIL, f"[GLOBALFLY] New Contact Enquiry — {data.get('subject')}", html, text)
+    applicant = _sanitize_subject_part(data.get("full_name"), "Applicant")
+    subject = f"GLOBALFLY | New Contact Enquiry | {applicant}"
+    _send(COMPANY_EMAIL, subject, html, text)
 
     if SEND_CONFIRM and data.get("email"):
         _send_applicant_confirmation(
-            data["email"], data.get("full_name", ""),
-            "Contact", "General Enquiry", "#10B981"
+            data["email"], data.get("full_name", "Applicant"),
+            "Contact Enquiry", "General Enquiry", "#10B981"
         )
 
 
@@ -329,15 +355,18 @@ def _send_applicant_confirmation(
     to_email: str, name: str, form_type: str, team_label: str, color: str
 ) -> None:
     """Send a polite confirmation email to the applicant."""
-    subject = f"GLOBALFLY — We've received your {form_type} enquiry"
+    safe_type = _sanitize_subject_part(form_type, "Application")
+    safe_name = html_lib.escape(_sanitize_subject_part(name, "Applicant"), quote=True)
+    safe_team = html_lib.escape(team_label, quote=True)
+    subject = f"GLOBALFLY | Application Received | {safe_type}"
     html = _base_html(
-        f"Your {form_type} Enquiry Confirmation", color,
+        f"Your {html_lib.escape(safe_type)} Confirmation", color,
         f"""
-        <h2 style='color:#0F172A;margin-top:0'>Dear {name},</h2>
+        <h2 style='color:#0F172A;margin-top:0'>Dear {safe_name},</h2>
         <p style='color:#475569;line-height:1.7'>
           Thank you for reaching out to <strong>GLOBALFLY Consultancy Pvt Ltd</strong>.<br>
-          We have successfully received your <strong>{form_type}</strong> enquiry and our
-          <strong>{team_label}</strong> team will review your details shortly.
+          We have successfully received your <strong>{html_lib.escape(safe_type)}</strong> and our
+          <strong>{safe_team}</strong> team will review your details shortly.
         </p>
         <p style='color:#475569;line-height:1.7'>
           We typically respond within <strong>2–3 business days</strong>. If you have any
@@ -351,8 +380,8 @@ def _send_applicant_confirmation(
         """
     )
     text = (
-        f"Dear {name},\n\n"
-        f"Thank you for your {form_type} enquiry with GLOBALFLY Consultancy Pvt Ltd.\n"
+        f"Dear {_sanitize_subject_part(name, 'Applicant')},\n\n"
+        f"Thank you for your {safe_type} with GLOBALFLY Consultancy Pvt Ltd.\n"
         f"Our {team_label} team will review your details and contact you within 2-3 business days.\n\n"
         f"Warm regards,\nGLOBALFLY Consultancy Team"
     )

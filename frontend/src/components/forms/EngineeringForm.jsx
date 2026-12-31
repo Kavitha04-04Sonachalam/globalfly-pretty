@@ -1,19 +1,19 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CheckCircle2, Send, Upload, AlertCircle } from 'lucide-react';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import PhoneInputField from '../ui/PhoneInputField';
 import { submitEngineeringApplication } from '../../services/api';
-
-const EMAIL_REGEX = /^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/i;
-
-const validatePhone = (value) => {
-  const national = (value || '').trim().replace(/^\+\d{1,4}[\s\-.]?/, '');
-  const digits = national.replace(/\D/g, '');
-  return digits.length === 10 || 'Please enter a valid 10-digit phone number.';
-};
+import {
+  validateFullName,
+  validateEmail,
+  validateRequiredText,
+  validateResumeFile,
+  formatSubmissionError,
+} from '../../utils/formValidation';
 
 const DISCIPLINE_OPTIONS = [
   'Mechanical & Mechatronics', 'Electrical & Automation', 'IT & Software Engineering',
@@ -30,26 +30,47 @@ const GERMAN_OPTIONS = [
   'B1 German (Eligible for broader roles)', 'B2+ Fluent Professional',
 ];
 
+const DEFAULT_VALUES = {
+  fullName: '',
+  email: '',
+  phone: '',
+  currentLocation: '',
+  discipline: DISCIPLINE_OPTIONS[0],
+  qualification: QUALIFICATION_OPTIONS[0],
+  experience: EXPERIENCE_OPTIONS[2],
+  germanLevel: GERMAN_OPTIONS[0],
+  message: '',
+  resume: null,
+  consent: false,
+};
+
 export const EngineeringForm = () => {
   const {
-    register, handleSubmit, reset,
+    register,
+    control,
+    handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
-    defaultValues: {
-      discipline:    DISCIPLINE_OPTIONS[0],
-      qualification: QUALIFICATION_OPTIONS[0],
-      experience:    EXPERIENCE_OPTIONS[2],
-      germanLevel:   GERMAN_OPTIONS[0],
-    }
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
+    defaultValues: DEFAULT_VALUES,
   });
 
+  const submittingRef = useRef(false);
+  const fileInputRef = useRef(null);
   const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage,   setErrorMessage]   = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const resumeField = register('resume', {
+    validate: (files) => validateResumeFile(files, { required: false }),
+  });
 
   const onSubmit = async (data) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSuccessMessage('');
     setErrorMessage('');
-    console.log('[EngineeringForm] Submitting:', data);
 
     try {
       const formData = new FormData();
@@ -61,45 +82,34 @@ export const EngineeringForm = () => {
         }
       });
 
-      console.log('[EngineeringForm] FormData:');
-      for (const [k, v] of formData.entries()) console.log(`  ${k}: ${v}`);
-
       const res = await submitEngineeringApplication(formData);
       if (res.success) {
-        setSuccessMessage(res.message || 'Your Engineering Enquiry has been submitted successfully!');
-        reset();
+        setSuccessMessage(res.message || 'Your Engineering Application has been submitted successfully!');
+        reset(DEFAULT_VALUES);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
         setErrorMessage(res.message || 'Submission failed. Please try again.');
       }
     } catch (err) {
-      console.error('[EngineeringForm] Error:', err);
-      const status = err?.response?.status;
-      const detail = err?.response?.data?.detail;
-      if (status === 409) {
-        setErrorMessage(detail || 'You have already submitted an application for this position using this email address.');
-      } else if (status === 422) {
-        setErrorMessage(typeof detail === 'string' ? detail : JSON.stringify(detail));
-      } else if (!err?.response) {
-        setErrorMessage('Cannot reach the server. Please make sure the backend is running on port 8000.');
-      } else {
-        setErrorMessage(`Submission failed (${status}). Please try again.`);
-      }
+      setErrorMessage(formatSubmissionError(err));
+    } finally {
+      submittingRef.current = false;
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 text-left" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 text-left" noValidate autoComplete="off">
       {successMessage && (
-        <div className="p-5 rounded-2xl bg-[#DCFCE7] border border-[#86EFAC] flex items-start gap-3 shadow-sm">
+        <div role="status" className="p-5 rounded-2xl bg-[#DCFCE7] border border-[#86EFAC] flex items-start gap-3 shadow-sm">
           <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-sm text-[#166534]">Engineering Enquiry Received</p>
+            <p className="font-bold text-sm text-[#166534]">Application Submitted Successfully!</p>
             <p className="text-xs font-normal mt-0.5 text-[#15803D]">{successMessage}</p>
           </div>
         </div>
       )}
       {errorMessage && (
-        <div className="p-5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 shadow-sm">
+        <div role="alert" className="p-5 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 shadow-sm">
           <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-sm text-red-700">Submission Error</p>
@@ -112,57 +122,36 @@ export const EngineeringForm = () => {
         <Input
           label="Full Name *"
           placeholder="e.g. Vikram Sharma"
-          {...register('fullName', {
-            required: 'Full name is required.',
-            minLength: { value: 2, message: 'Name must be at least 2 characters.' },
-            validate: v => v.trim().length >= 2 || 'Full name is required.',
-          })}
+          autoComplete="off"
+          {...register('fullName', { validate: validateFullName })}
           error={errors.fullName?.message}
         />
         <Input
           label="Email Address *"
           type="email"
           placeholder="vikram@example.com"
-          {...register('email', {
-            required: 'Email address is required.',
-            pattern: { value: EMAIL_REGEX, message: 'Invalid email address.' },
-            validate: v => EMAIL_REGEX.test(v.trim()) || 'Invalid email address.',
-          })}
+          autoComplete="off"
+          {...register('email', { validate: validateEmail })}
           error={errors.email?.message}
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
-          label="Phone Number with Country Code *"
-          placeholder="+91 9876543210"
-          type="tel"
-          inputMode="tel"
-          onKeyDown={(e) => {
-            const allowed = /^[0-9+\-\s.]$/.test(e.key);
-            const isControl = e.ctrlKey || e.metaKey;
-            const isNav = ['Backspace','Delete','Tab','Enter','ArrowLeft','ArrowRight','Home','End'].includes(e.key);
-            if (!allowed && !isControl && !isNav) e.preventDefault();
-          }}
-          onPaste={(e) => {
-            e.preventDefault();
-            const pasted = (e.clipboardData || window.clipboardData).getData('text');
-            const clean = pasted.replace(/[^0-9+\-\s.]/g, '');
-            document.execCommand('insertText', false, clean);
-          }}
-          {...register('phone', {
-            required: 'Phone number is required.',
-            validate: validatePhone,
-          })}
+        <PhoneInputField
+          name="phone"
+          control={control}
+          label="Phone Number *"
+          required
+          defaultCountry="IN"
+          placeholder="Enter phone number"
           error={errors.phone?.message}
+          disabled={isSubmitting}
         />
         <Input
           label="Current Location *"
           placeholder="e.g. Bengaluru, India"
-          {...register('currentLocation', {
-            required: 'Current location is required.',
-            validate: v => v.trim().length > 0 || 'Current location is required.',
-          })}
+          autoComplete="off"
+          {...register('currentLocation', { validate: validateRequiredText('Current location', 2, 100) })}
           error={errors.currentLocation?.message}
         />
       </div>
@@ -171,13 +160,19 @@ export const EngineeringForm = () => {
         <Select
           label="Engineering Discipline *"
           options={DISCIPLINE_OPTIONS}
-          {...register('discipline', { required: 'Engineering discipline is required.' })}
+          {...register('discipline', {
+            required: 'Engineering discipline is required.',
+            validate: (v) => DISCIPLINE_OPTIONS.includes(v) || 'Please select a valid discipline.',
+          })}
           error={errors.discipline?.message}
         />
         <Select
           label="Highest Qualification *"
           options={QUALIFICATION_OPTIONS}
-          {...register('qualification', { required: 'Qualification is required.' })}
+          {...register('qualification', {
+            required: 'Qualification is required.',
+            validate: (v) => QUALIFICATION_OPTIONS.includes(v) || 'Please select a valid qualification.',
+          })}
           error={errors.qualification?.message}
         />
       </div>
@@ -186,13 +181,19 @@ export const EngineeringForm = () => {
         <Select
           label="Relevant Work Experience *"
           options={EXPERIENCE_OPTIONS}
-          {...register('experience', { required: 'Work experience is required.' })}
+          {...register('experience', {
+            required: 'Work experience is required.',
+            validate: (v) => EXPERIENCE_OPTIONS.includes(v) || 'Please select valid experience.',
+          })}
           error={errors.experience?.message}
         />
         <Select
           label="German Language Level *"
           options={GERMAN_OPTIONS}
-          {...register('germanLevel', { required: 'German language level is required.' })}
+          {...register('germanLevel', {
+            required: 'German language level is required.',
+            validate: (v) => GERMAN_OPTIONS.includes(v) || 'Please select a valid German level.',
+          })}
           error={errors.germanLevel?.message}
         />
       </div>
@@ -205,9 +206,16 @@ export const EngineeringForm = () => {
         <textarea
           rows={3}
           placeholder="Mention your key software/CAD tools, industry domain, notice period, or EU Blue Card inquiries..."
-          className="w-full px-4 py-3 text-sm text-[#0F172A] bg-white border border-[#CBD5E1] rounded-xl outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-all placeholder:text-[#94A3B8]"
-          {...register('message')}
+          className={`w-full px-4 py-3 text-sm text-[#0F172A] bg-white border rounded-xl outline-none focus:ring-2 transition-all placeholder:text-[#94A3B8] ${
+            errors.message
+              ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
+              : 'border-[#CBD5E1] focus:border-[#2563EB] focus:ring-[#2563EB]/10'
+          }`}
+          {...register('message', {
+            maxLength: { value: 2000, message: 'Message must not exceed 2000 characters.' },
+          })}
         />
+        {errors.message && <p className="text-xs text-red-600 font-medium">{errors.message.message}</p>}
       </div>
 
       <div className="space-y-1">
@@ -219,9 +227,18 @@ export const EngineeringForm = () => {
         <input
           type="file"
           accept=".pdf,.doc,.docx"
-          className="w-full text-xs text-[#64748B] file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#EFF6FF] file:text-[#2563EB] hover:file:bg-[#DBEAFE] cursor-pointer"
-          {...register('resume')}
+          name={resumeField.name}
+          onChange={resumeField.onChange}
+          onBlur={resumeField.onBlur}
+          ref={(el) => {
+            resumeField.ref(el);
+            fileInputRef.current = el;
+          }}
+          className={`w-full text-xs text-[#64748B] file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#EFF6FF] file:text-[#2563EB] hover:file:bg-[#DBEAFE] cursor-pointer ${
+            errors.resume ? 'border border-red-500 rounded-xl p-1' : ''
+          }`}
         />
+        {errors.resume && <p className="text-xs text-red-600 font-medium">{errors.resume.message}</p>}
       </div>
 
       <div className="flex items-start gap-2.5 pt-1">
@@ -243,10 +260,16 @@ export const EngineeringForm = () => {
           variant="primary"
           size="lg"
           disabled={isSubmitting}
-          icon={Send}
+          icon={isSubmitting ? undefined : Send}
           className="w-full justify-center shadow-lg hover:shadow-xl transition-all"
         >
-          {isSubmitting ? <LoadingSpinner size="sm" /> : 'Submit Engineering Enquiry'}
+          {isSubmitting ? (
+            <span className="inline-flex items-center gap-2">
+              <LoadingSpinner size="sm" /> Submitting...
+            </span>
+          ) : (
+            'Submit Engineering Enquiry'
+          )}
         </Button>
       </div>
     </form>

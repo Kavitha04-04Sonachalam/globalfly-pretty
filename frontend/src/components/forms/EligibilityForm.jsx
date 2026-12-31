@@ -1,20 +1,51 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AlertCircle } from 'lucide-react';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import LoadingSpinner from '../ui/LoadingSpinner';
+import PhoneInputField from '../ui/PhoneInputField';
 import { submitEligibility } from '../../services/api';
+import {
+  validateFullName,
+  validateEmail,
+  validateRequiredText,
+  formatSubmissionError,
+} from '../../utils/formValidation';
+
+const DEFAULT_VALUES = {
+  fullName: '',
+  email: '',
+  phone: '',
+  age: '',
+  education: '10th / 12th Pass',
+  fieldOfStudy: '',
+  totalExperience: 'Fresher (0 Years)',
+  currentRole: '',
+  germanLevel: 'No German yet (Willing to learn)',
+  englishLevel: 'Basic',
+  targetOpportunity: 'Skilled Job (Healthcare / Nursing)',
+  targetCountry: 'Germany',
+};
 
 export const EligibilityForm = () => {
   const [step, setStep] = useState(1);
-  const { register, handleSubmit, trigger, watch, formState: { errors } } = useForm({
-    defaultValues: {
-      targetCountry: 'Germany',
-    }
+  const {
+    register,
+    control,
+    handleSubmit,
+    trigger,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
+    defaultValues: DEFAULT_VALUES,
   });
 
-  const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -39,25 +70,30 @@ export const EligibilityForm = () => {
   };
 
   const onSubmit = async (data) => {
-    setLoading(true);
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setErrorMessage('');
     try {
-      const res = await submitEligibility(data);
+      const payload = Object.fromEntries(
+        Object.entries(data).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
+      );
+      const res = await submitEligibility(payload);
       if (res.success) {
+        reset(DEFAULT_VALUES);
         setIsSubmitted(true);
       } else {
         setErrorMessage(res.message || 'Submission failed. Try again.');
       }
     } catch (err) {
-      setErrorMessage('Network error during submission.');
+      setErrorMessage(formatSubmissionError(err));
     } finally {
-      setLoading(false);
+      submittingRef.current = false;
     }
   };
 
   if (isSubmitted) {
     return (
-      <div className="text-center py-12 px-6 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm max-w-xl mx-auto space-y-5">
+      <div role="status" className="text-center py-12 px-6 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm max-w-xl mx-auto space-y-5">
         <div className="w-16 h-16 bg-[#DCFCE7] text-[#166534] rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
           ✓
         </div>
@@ -98,12 +134,13 @@ export const EligibilityForm = () => {
       </div>
 
       {errorMessage && (
-        <div className="p-4 mb-4 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
-          {errorMessage}
+        <div role="alert" className="p-4 mb-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs font-semibold text-red-700">
+          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <span>{errorMessage}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate autoComplete="off">
         {/* Step 1: Personal Info */}
         {step === 1 && (
           <div className="space-y-4">
@@ -111,7 +148,8 @@ export const EligibilityForm = () => {
             <Input
               label="Full Name *"
               placeholder="e.g. Rahul Sharma"
-              {...register('fullName', { required: 'Full Name is required' })}
+              autoComplete="off"
+              {...register('fullName', { validate: validateFullName })}
               error={errors.fullName?.message}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -119,20 +157,26 @@ export const EligibilityForm = () => {
                 label="Email Address *"
                 type="email"
                 placeholder="rahul@example.com"
-                {...register('email', { required: 'Email address is required' })}
+                autoComplete="off"
+                {...register('email', { validate: validateEmail })}
                 error={errors.email?.message}
               />
-              <Input
+              <PhoneInputField
+                name="phone"
+                control={control}
                 label="Phone / WhatsApp *"
-                placeholder="+91 98765 43210"
-                {...register('phone', { required: 'Phone number is required' })}
+                required
+                defaultCountry="IN"
+                placeholder="Enter phone number"
                 error={errors.phone?.message}
+                disabled={isSubmitting}
               />
             </div>
             <Input
               label="Age / Date of Birth *"
               placeholder="e.g. 26 Years (or DD/MM/YYYY)"
-              {...register('age', { required: 'Age details required' })}
+              autoComplete="off"
+              {...register('age', { validate: validateRequiredText('Age details', 1, 40) })}
               error={errors.age?.message}
             />
           </div>
@@ -150,15 +194,16 @@ export const EligibilityForm = () => {
                 'General Nursing & Midwifery (GNM)',
                 'B.Sc / B.Tech / BE',
                 'Master Degree (M.Sc / M.Tech / MBA)',
-                'Other Vocational Certification'
+                'Other Vocational Certification',
               ]}
-              {...register('education', { required: 'Highest qualification is required' })}
+              {...register('education', { required: 'Highest qualification is required.' })}
               error={errors.education?.message}
             />
             <Input
               label="Field of Study / Discipline *"
               placeholder="e.g. Nursing, Culinary Arts, Mechanical, Computer Science"
-              {...register('fieldOfStudy', { required: 'Field of study required' })}
+              autoComplete="off"
+              {...register('fieldOfStudy', { validate: validateRequiredText('Field of study', 2, 120) })}
               error={errors.fieldOfStudy?.message}
             />
           </div>
@@ -171,13 +216,14 @@ export const EligibilityForm = () => {
             <Select
               label="Total Work Experience *"
               options={['Fresher (0 Years)', '1–2 Years', '3–5 Years', '5+ Years']}
-              {...register('totalExperience', { required: 'Total experience is required' })}
+              {...register('totalExperience', { required: 'Total experience is required.' })}
               error={errors.totalExperience?.message}
             />
             <Input
               label="Current Job Title / Designation *"
               placeholder="e.g. Staff Nurse, Commis Chef, Heavy Truck Driver"
-              {...register('currentRole', { required: 'Current role is required' })}
+              autoComplete="off"
+              {...register('currentRole', { validate: validateRequiredText('Current role', 2, 120) })}
               error={errors.currentRole?.message}
             />
           </div>
@@ -190,13 +236,13 @@ export const EligibilityForm = () => {
             <Select
               label="German Language Level *"
               options={['No German yet (Willing to learn)', 'A1 Certificate', 'A2 Certificate', 'B1 Certificate', 'B2+ Certificate']}
-              {...register('germanLevel', { required: 'German language level is required' })}
+              {...register('germanLevel', { required: 'German language level is required.' })}
               error={errors.germanLevel?.message}
             />
             <Select
               label="English Language Proficiency *"
               options={['Basic', 'Intermediate', 'Fluent / Professional']}
-              {...register('englishLevel', { required: 'English level is required' })}
+              {...register('englishLevel', { required: 'English level is required.' })}
               error={errors.englishLevel?.message}
             />
           </div>
@@ -214,9 +260,9 @@ export const EligibilityForm = () => {
                 'Skilled Job (Logistics / Driving)',
                 'Skilled Job (Trades / Engineering)',
                 'Ausbildung Dual Vocational Program',
-                'University Study Program'
+                'University Study Program',
               ]}
-              {...register('targetOpportunity', { required: 'Target opportunity required' })}
+              {...register('targetOpportunity', { required: 'Target opportunity required.' })}
               error={errors.targetOpportunity?.message}
             />
           </div>
@@ -253,8 +299,14 @@ export const EligibilityForm = () => {
               Continue
             </Button>
           ) : (
-            <Button type="submit" variant="gold" size="md" disabled={loading}>
-              {loading ? <LoadingSpinner size="sm" /> : 'Submit for Assessment'}
+            <Button type="submit" variant="gold" size="md" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <span className="inline-flex items-center gap-2">
+                  <LoadingSpinner size="sm" /> Submitting...
+                </span>
+              ) : (
+                'Submit for Assessment'
+              )}
             </Button>
           )}
         </div>
